@@ -1,0 +1,107 @@
+{
+  "info": {
+    "name": "Notification Service",
+    "description": "Priority-aware SMS/Email notification microservice. Set the `base_url` and `token` collection variables. The dispatch endpoint requires an `Idempotency-Key` header (a fresh GUID is generated automatically).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "token", "value": "local-dev-token" },
+    { "key": "notification_id", "value": "" },
+    { "key": "provider_message_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Dispatch — transactional SMS",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Idempotency-Key", "value": "{{$guid}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": { "raw": "{{base_url}}/api/v1/notifications", "host": ["{{base_url}}"], "path": ["api", "v1", "notifications"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"channel\": \"sms\",\n  \"type\": \"transactional\",\n  \"message\": { \"text\": \"Маршрут изменён: рейс 42\" },\n  \"recipients\": [\"+79991234567\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "Dispatch — marketing Email (bulk)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Idempotency-Key", "value": "{{$guid}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": { "raw": "{{base_url}}/api/v1/notifications", "host": ["{{base_url}}"], "path": ["api", "v1", "notifications"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"channel\": \"email\",\n  \"type\": \"marketing\",\n  \"message\": { \"subject\": \"Новости\", \"body\": \"Здравствуйте!\" },\n  \"recipients\": [\"a@example.com\", \"b@example.com\", \"c@example.com\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "Subscriber notifications (history + status)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/subscribers/+79991234567/notifications?limit=25",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "subscribers", "+79991234567", "notifications"],
+          "query": [{ "key": "limit", "value": "25" }]
+        }
+      }
+    },
+    {
+      "name": "Single notification (with history)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/notifications/{{notification_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "notifications", "{{notification_id}}"]
+        }
+      }
+    },
+    {
+      "name": "Provider delivery webhook (DLR)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/webhooks/mock-sms/delivery",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "webhooks", "mock-sms", "delivery"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"provider_message_id\": \"{{provider_message_id}}\",\n  \"status\": \"delivered\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/up", "host": ["{{base_url}}"], "path": ["up"] }
+      }
+    }
+  ]
+}
